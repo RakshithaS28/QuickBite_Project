@@ -1,0 +1,30 @@
+# Java / Maven
+**/target/
+*.class
+
+# Spring Tool Suite / Eclipse
+**/.settings/
+**/.classpath
+**/.project
+**/.factorypath
+
+# IntelliJ / VS Code
+.idea/
+.vscode/
+
+# macOS
+.DS_Store
+
+# Logs and temporary files
+*.log
+*.tmp
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Node.js frontend
+frontend/node_modules/
+frontend/dist/
+.metadata/

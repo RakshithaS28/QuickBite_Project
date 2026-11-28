@@ -1,0 +1,65 @@
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: quickbite-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_PASSWORD:-quickbite}
+    ports:
+      - "3306:3306"
+    volumes:
+      - quickbite_mysql:/var/lib/mysql
+
+  eureka-server:
+    build: ./eureka-server
+    ports: ["8761:8761"]
+
+  auth-service:
+    build: ./auth-service
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_USERNAME: root
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-quickbite}
+      JWT_SECRET: ${JWT_SECRET:-QuickBite-Change-This-Secret-To-A-Long-Random-Value-At-Least-32-Characters}
+    depends_on: [mysql, eureka-server]
+    ports: ["8081:8081"]
+
+  restaurant-service:
+    build: ./restaurant-service
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_USERNAME: root
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-quickbite}
+    depends_on: [mysql, eureka-server]
+    ports: ["8082:8082"]
+
+  payment-service:
+    build: ./payment-service
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_USERNAME: root
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-quickbite}
+    depends_on: [mysql, eureka-server]
+    ports: ["8084:8084"]
+
+  order-service:
+    build: ./order-service
+    environment:
+      MYSQL_HOST: mysql
+      MYSQL_PORT: 3306
+      MYSQL_USERNAME: root
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-quickbite}
+    depends_on: [mysql, eureka-server, payment-service]
+    ports: ["8083:8083"]
+
+  api-gateway:
+    build: ./api-gateway
+    environment:
+      JWT_SECRET: ${JWT_SECRET:-QuickBite-Change-This-Secret-To-A-Long-Random-Value-At-Least-32-Characters}
+    depends_on: [eureka-server, auth-service, restaurant-service, order-service, payment-service]
+    ports: ["8080:8080"]
+
+volumes:
+  quickbite_mysql:
