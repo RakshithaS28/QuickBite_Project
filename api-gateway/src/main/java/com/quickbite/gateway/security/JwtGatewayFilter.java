@@ -9,6 +9,7 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.core.Ordered;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;
@@ -40,9 +41,17 @@ public class JwtGatewayFilter
             GatewayFilterChain chain) {
 
         String path = ex.getRequest().getURI().getPath();
+        HttpMethod method = ex.getRequest().getMethod();
 
-        // Allow login and registration endpoints without a JWT
+        // Allow login and registration endpoints
         if (path.startsWith("/api/auth/")) {
+            return chain.filter(ex);
+        }
+
+        // Allow public restaurant browsing (GET only)
+        if (HttpMethod.GET.equals(method)
+                && (path.equals("/api/restaurants")
+                || path.matches("/api/restaurants/\\d+/menu"))) {
             return chain.filter(ex);
         }
 
@@ -50,10 +59,10 @@ public class JwtGatewayFilter
                 .getHeaders()
                 .getFirst(HttpHeaders.AUTHORIZATION);
 
-     // No token: 401 Unauthorized
         if (header == null || !header.startsWith("Bearer ")) {
             return reject(ex, HttpStatus.UNAUTHORIZED);
         }
+
         try {
             String token = header.substring(7);
 
@@ -76,7 +85,6 @@ public class JwtGatewayFilter
                     ex.mutate().request(request).build());
 
         } catch (Exception e) {
-            // Invalid or expired token: 401 Unauthorized
             return reject(ex, HttpStatus.UNAUTHORIZED);
         }
     }
